@@ -1,0 +1,74 @@
+name: Tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.14']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+
+  two-site-demo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.9'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-restore-follow-up-tracker
+          ref: 938f030513b9d24d35320aa43fa7c3ba396d43e0 # v1.0.0
+          path: upstream/tracker
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-restore-evidence-pack
+          ref: fb9f8acf59814477b9503bf7b0d0159ac3d727f7 # v1.0.0
+          path: upstream/evidence
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-restore-reconciler
+          ref: 24bb285b5d7587cb9a5461506a6f2ede40265e4a # v1.0.0
+          path: upstream/reconciler
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-restore-impact-analyzer
+          ref: f552092b004b7870ed20a02c61d387f39883d55b # v1.0.0
+          path: upstream/analyzer
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: iamsamrz/network-cutover-check-evaluator
+          ref: aaed47aaea8abb42d4e46bf53142d44158877d30 # v1.0.0
+          path: upstream/evaluator
+          persist-credentials: false
+      - name: Verify all four two-site stability outcomes
+        run: |
+          python examples/two_site.py --verifier upstream/evidence/evidence_pack.py \
+            --tracker upstream/tracker/tracker.py --reconciler upstream/reconciler/reconciler.py \
+            --analyzer upstream/analyzer/analyzer.py --evaluator upstream/evaluator/evaluator.py \
+            --output "$RUNNER_TEMP/demo"
+      - name: Upload Markdown closeout briefs and JSON verdicts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: two-site-restore-stability
+          path: ${{ runner.temp }}/demo/reports/
+          if-no-files-found: error
