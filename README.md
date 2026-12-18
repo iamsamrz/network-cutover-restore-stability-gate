@@ -38,4 +38,13 @@ All valid outcomes write `closeout.md` and `verdict.json` to a new output direct
 
 Run unit tests with `python3 -m unittest discover -s tests -v`. GitHub Actions regenerates and verifies all four two-site cases with pinned releases.
 
+CI requires at least 95% combined line and branch coverage for the stability gate. To check it locally with Python 3.14:
+
+```bash
+python -m pip install coverage==7.15.4
+python -m coverage run --branch --source=stability -m unittest discover -s tests -v
+python -m coverage json -o coverage.json
+python -c 'import json; raise SystemExit(json.load(open("coverage.json"))["totals"]["percent_covered"] < 95)'
+```
+
 [Changelog](CHANGELOG.md)
